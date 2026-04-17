@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Freedom Privilege — Sales Calculator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+</head>
+<body class="bg-slate-100">
+  <div id="root"></div>
+  <script type="text/babel">
+    const { useState, useMemo } = React;
+
+    const CATS = [      { id:"entertainment", group:"entertainment", emoji:"🎢", name:"Развлечения / Услуги",        minC:15, minSpread:2, recC:18, recCB:20, avgCheck:18000, mktCB:20,        commFrom:20, commTo:60, tFrom:500000, tTo:30000000, payback:"1.5–3 мес",        ex:"Горнолыжные курорты, парки, квесты, кино, аттракционы", seg:"Premium" },      { id:"supermarket", group:"fmcg", emoji:"🛒", name:"Супермаркеты / Продукты",        minC:1.5, minSpread:1.5, recC:2, recCB:10, avgCheck:12000, mktCB:10,        commFrom:15, commTo:25, tFrom:10000000, tTo:100000000, payback:"3–4 мес",        ex:"Magnum, Small, Galmart, Green", seg:"Mass Market" },      { id:"fashion", group:"fashion", emoji:"👗", name:"Одежда / Мода",        minC:4, minSpread:1.5, recC:6, recCB:10, avgCheck:38000, mktCB:10,        commFrom:10, commTo:20, tFrom:5000000, tTo:20000000, payback:"3 мес",        ex:"Adidas, Nike, Gloria Jeans, H&M", seg:"Middle" },      { id:"electronics", group:"marketplace", emoji:"📱", name:"Электроника / Техника",        minC:1.5, minSpread:0.5, recC:2, recCB:3, avgCheck:150000, mktCB:3,        commFrom:3, commTo:7, tFrom:10000000, tTo:50000000, payback:"3 мес",        ex:"Sulpak, Mechta, DNS, Apple Store", seg:"Mass Market" },      { id:"restaurants", group:"horeca", emoji:"🍽️", name:"Рестораны / HoReCa",        minC:3, minSpread:1.5, recC:5, recCB:10, avgCheck:9500, mktCB:10,        commFrom:20, commTo:30, tFrom:2000000, tTo:10000000, payback:"2 мес",        ex:"Кафе, рестораны, фастфуд, доставка", seg:"Middle" },      { id:"travel", group:"entertainment", emoji:"✈️", name:"Туризм / Отели / Авиа",        minC:5, minSpread:2, recC:8, recCB:15, avgCheck:280000, mktCB:15,        commFrom:30, commTo:80, tFrom:1500000, tTo:5000000, payback:"2–3 мес",        ex:"Отели, авиабилеты, туры, санатории", seg:"Premium" },      { id:"beauty", group:"beauty", emoji:"💄", name:"Красота / Здоровье / SPA",        minC:5, minSpread:2, recC:8, recCB:25, avgCheck:28000, mktCB:25,        commFrom:20, commTo:40, tFrom:1000000, tTo:5000000, payback:"3 мес",        ex:"Салоны красоты, spa, клиники", seg:"Middle+" },      { id:"fuel", group:"fmcg", emoji:"⛽", name:"АЗС / Топливо",        minC:1, minSpread:0.5, recC:1.5, recCB:4, avgCheck:7500, mktCB:4,        commFrom:6, commTo:10, tFrom:10000000, tTo:200000000, payback:"3 мес",        ex:"Sinooil, Helios, КазМунайГаз", seg:"Mass Market" },      { id:"pharma", group:"fmcg", emoji:"💊", name:"Аптеки / Фармацевтика",        minC:2, minSpread:1, recC:3, recCB:7, avgCheck:6500, mktCB:7,        commFrom:10, commTo:25, tFrom:3000000, tTo:50000000, payback:"3–4 мес",        ex:"Аптека 003, Europharma, Stary Doktor", seg:"Mass Market" },      { id:"sports", group:"sport", emoji:"🏋️", name:"Спорт / Фитнес",        minC:5, minSpread:2, recC:8, recCB:30, avgCheck:45000, mktCB:30,        commFrom:30, commTo:70, tFrom:500000, tTo:2000000, payback:"3 мес",        ex:"Фитнес-клубы, спортмагазины, бассейны", seg:"Middle" },      { id:"education", group:"med", emoji:"📚", name:"Образование / Онлайн",        minC:5, minSpread:2, recC:7, recCB:20, avgCheck:35000, mktCB:20,        commFrom:20, commTo:40, tFrom:1000000, tTo:10000000, payback:"2 мес",        ex:"Онлайн-курсы, школы, репетиторы, ВУЗы", seg:"Middle" },      { id:"automotive", group:"home", emoji:"🚗", name:"Авто / Сервис",        minC:3, minSpread:1, recC:5, recCB:9, avgCheck:65000, mktCB:9,        commFrom:10, commTo:20, tFrom:2000000, tTo:10000000, payback:"3 мес",        ex:"Автосервисы, запчасти, автомойки", seg:"Middle" },      { id:"jewelry", group:"fashion", emoji:"💍", name:"Ювелирные украшения",        minC:2, minSpread:1, recC:3, recCB:5, avgCheck:120000, mktCB:5,        commFrom:10, commTo:20, tFrom:5000000, tTo:20000000, payback:"2 мес",        ex:"Ювелирные магазины, бутики", seg:"Premium" },    ];
+
+    const COMPETITORS = {
+      fmcg:[{name:"Kaspi Red",cb:"до 7%",maxCb:7,cond:"Магазины-партнёры Kaspi"},{name:"Halyk Bonus",cb:"1–3%",maxCb:3,cond:"Накопительные баллы, супермаркеты"},{name:"Freedom Bank",cb:"до 5%",maxCb:5,cond:"Отдельные категории"}],
+      horeca:[{name:"Kaspi Red",cb:"до 10%",maxCb:10,cond:"Рестораны-партнёры, доставка"},{name:"Halyk Bonus",cb:"2–5%",maxCb:5,cond:"Кафе и рестораны"},{name:"Freedom Bank",cb:"до 7%",maxCb:7,cond:"HoReCa категория"}],
+      entertainment:[{name:"Kaspi Red",cb:"до 5%",maxCb:5,cond:"Развлечения (ограниченно)"},{name:"Halyk Bonus",cb:"1–3%",maxCb:3,cond:"Кино, парки (базово)"},{name:"Freedom Bank",cb:"до 10%",maxCb:10,cond:"Lifestyle категории"}],
+      med:[{name:"Kaspi Red",cb:"нет",maxCb:0,cond:"Медицина не в программе"},{name:"Halyk Bonus",cb:"1–2%",maxCb:2,cond:"Отдельные мед. центры"},{name:"Freedom Bank",cb:"до 7%",maxCb:7,cond:"Медицина — приоритет"}],
+      beauty:[{name:"Kaspi Red",cb:"до 7%",maxCb:7,cond:"Салоны-партнёры"},{name:"Halyk Bonus",cb:"2–4%",maxCb:4,cond:"Сфера красоты"},{name:"Freedom Bank",cb:"до 10%",maxCb:10,cond:"Beauty категория"}],
+      sport:[{name:"Kaspi Red",cb:"до 5%",maxCb:5,cond:"Спорт (ограниченно)"},{name:"Halyk Bonus",cb:"1–3%",maxCb:3,cond:"Фитнес-клубы (базово)"},{name:"Freedom Bank",cb:"до 10%",maxCb:10,cond:"Спорт и фитнес"}],
+      fashion:[{name:"Kaspi Red",cb:"до 10%",maxCb:10,cond:"Одежда и обувь"},{name:"Halyk Bonus",cb:"3–5%",maxCb:5,cond:"Fashion, универмаги"},{name:"Freedom Bank",cb:"до 8%",maxCb:8,cond:"Одежда, обувь"}],
+      home:[{name:"Kaspi Red",cb:"до 5%",maxCb:5,cond:"Стройматериалы (частично)"},{name:"Halyk Bonus",cb:"1–2%",maxCb:2,cond:"Товары для дома"},{name:"Freedom Bank",cb:"до 5%",maxCb:5,cond:"Ремонт и дом"}],
+      marketplace:[{name:"Kaspi Red",cb:"до 5%",maxCb:5,cond:"Kaspi.kz (эксклюзив)"},{name:"Halyk Bonus",cb:"1–2%",maxCb:2,cond:"Маркетплейсы (базово)"},{name:"Freedom Bank",cb:"до 3%",maxCb:3,cond:"Онлайн-ретейл"}],
+    };
+
+    const WIN_RATES = {
+      entertainment:[{cat:"Активный отдых / SPA",wr:62,note:"Высокий — мало конкурентов с кешбэком"},{cat:"Детские парки / кино",wr:55,note:"Средний — есть альтернативы"},{cat:"Проживание / отели",wr:48,note:"Средний — сильна Kaspi"}],
+      med:[{cat:"МРТ / КТ / Диагностика",wr:70,note:"Очень высокий — Kaspi не работает"},{cat:"Мед центры / клиники",wr:65,note:"Высокий — уникальное предложение"},{cat:"Анализы / УЗИ",wr:58,note:"Хороший — нет активных конкурентов"}],
+      horeca:[{cat:"Рестораны fine/casual",wr:52,note:"Средний — Kaspi активен"},{cat:"Кафе, фастфуд",wr:40,note:"Ниже среднего — высокая конкуренция"}],
+      fmcg:[{cat:"Супермаркеты",wr:35,note:"Сложный — Kaspi доминирует"},{cat:"Аптеки",wr:55,note:"Средний — хорошее уникальное УТП"},{cat:"АЗС",wr:30,note:"Низкий — жёсткий ценовой рынок"},{cat:"Такси",wr:38,note:"Сложный — агрегаторы с собственным кешбэком"}],
+      beauty:[{cat:"Салоны / барбершопы",wr:68,note:"Высокий — мало конкурентов"},{cat:"Косметология",wr:64,note:"Высокий — premium сегмент любит FP"},{cat:"Косметика / парфюмерия",wr:44,note:"Средний — Kaspi активен"}],
+      sport:[{cat:"Фитнес / тренажёрные залы",wr:60,note:"Хороший — FP аудитория совпадает"},{cat:"Групповые занятия",wr:55,note:"Средний — небольшой средний чек"}],
+      fashion:[{cat:"Брендовые сети / бутики",wr:50,note:"Средний — Kaspi активен в Fashion"},{cat:"Мультибренд",wr:45,note:"Ниже среднего — ценовая конкуренция"}],
+      home:[{cat:"Ремонт и стройматериалы",wr:48,note:"Средний — нишевый спрос"}],
+      marketplace:[{cat:"Маркетплейсы",wr:22,note:"Очень низкий — Kaspi эксклюзив"}],
+    };
+
+    const ABC_HINTS = {
+      A:"Топ-сегмент: высокий оборот, сильный бренд. Допустим расширенный коридор условий.",
+      B:"Средний сегмент: стабильный оборот, локальная сеть. Стандартные условия.",
+      C:"Малый бизнес: ограниченный оборот, чувствителен к комиссии. Консервативный подход.",
+    };
+    const ABC_MULT = {A:1.0,B:0.85,C:0.7};
+    const fn = (n) => Math.round(n).toLocaleString("ru-RU");
+    const fp = (n) => (n>0?"+":"")+n.toFixed(1)+"%";
+
+    const REC_STYLE = {
+      error:  {bg:"background:#fef2f2;border:1px solid #fca5a5;color:#b91c1c",ic:"❌"},
+      action: {bg:"background:#fff7ed;border:1px solid #fdba74;color:#c2410c",ic:"➡️"},
+      warning:{bg:"background:#fffbeb;border:1px solid #fcd34d;color:#92400e",ic:"⚠️"},
+      suggest:{bg:"background:#eff6ff;border:1px solid #93c5fd;color:#1d4ed8",ic:"💡"},
+      info:   {bg:"background:#eef2ff;border:1px solid #a5b4fc;color:#3730a3",ic:"ℹ️"},
+      success:{bg:"background:#f0fdf4;border:1px solid #86efac;color:#15803d",ic:"✅"},
+    };
+
+    const LIGHT = {
+      red:   {panel:"background:#fef2f2;border:2px solid #fca5a5",txt:"color:#b91c1c",lbl:"ЗАПРЕЩЕНО К ПОДПИСАНИЮ"},
+      yellow:{panel:"background:#fffbeb;border:2px solid #fcd34d",txt:"color:#92400e",lbl:"НА ГРАНИ — ТРЕБУЕТ СОГЛАСОВАНИЯ"},
+      green: {panel:"background:#f0fdf4;border:2px solid #86efac",txt:"color:#15803d",lbl:"ОТЛИЧНАЯ СДЕЛКА"},
+    };
+
+    function FPCalculator() {
+      const [catId,setCatId]=useState("entertainment");
+      const [cbStr,setCbStr]=useState("");
+      const [comStr,setComStr]=useState("");
+      const [checkStr,setCheckStr]=useState("");
+      const [txStr,setTxStr]=useState("");
+      const [turnoverStr,setTurnoverStr]=useState("");
+      const [abcSeg,setAbcSeg]=useState(null);
+      const [trafficSeg,setTrafficSeg]=useState(null);
+
+      const cat=CATS.find(c=>c.id===catId)||CATS[0];
+      const cb=parseFloat(cbStr)||0;
+      const com=parseFloat(comStr)||0;
+      const check=parseFloat(checkStr)||cat.avgCheck;
+      const tx=parseInt(txStr)||0;
+      const turnover=parseFloat(turnoverStr)||(tx>0?check*tx:0);
+      const ready=cbStr!==""&&comStr!=="";
+
+      const r=useMemo(()=>{
+        if(!ready)return null;
+        const spread=com-cat.minC;
+        const mdr=cb+com;
+        const commViol=com<cat.minC;
+        const abcM=ABC_MULT[abcSeg]||1.0;
+        const maxComm=cat.commTo*abcM;
+        const commHigh=!commViol&&com>maxComm;
+        const spreadLow=!commViol&&spread<cat.minSpread;
+        let light;
+        if(commViol)light="red";
+        else if(spreadLow||commHigh)light="yellow";
+        else light="green";
+        const fpRevTx=check*(com/100);
+        const mdrTx=check*(mdr/100);
+        const revM=fpRevTx*tx;
+        const revY=revM*12;
+        const fpIncome=turnover>0?turnover*(com/100):0;
+        const cbCost=turnover>0?turnover*(cb/100):0;
+        const mdrTotal=turnover>0?turnover*(mdr/100):0;
+        const comps=COMPETITORS[cat.group]||COMPETITORS["fmcg"];
+        const compMaxCb=Math.max(...comps.map(c=>c.maxCb));
+        let fpPosBadge=null;
+        if(cb>0){
+          fpPosBadge=cb>=compMaxCb
+            ?{cls:"background:#dcfce7;color:#15803d",txt:"Выгоднее рынка"}
+            :cb>=compMaxCb*0.8
+            ?{cls:"background:#fef9c3;color:#854d0e",txt:"Уровень рынка"}
+            :{cls:"background:#fee2e2;color:#b91c1c",txt:"Ниже рынка"};
+        }
+        const wrs=WIN_RATES[cat.group]||[{cat:"Категория",wr:45,note:"Средний рынок"}];
+        const avgWr=Math.round(wrs.reduce((s,w)=>s+w.wr,0)/wrs.length);
+        const recs=[];
+        if(commViol){
+          recs.push({type:"error",text:`Комиссия FP ${com}% ниже минимума категории ${cat.minC}%. Спред: ${fp(spread)}`});
+          recs.push({type:"action",text:`Поднять комиссию минимум до ${cat.minC}% (рекомендуется: ${cat.recC}%)`});
+          recs.push({type:"suggest",text:`Оптимальные условия: Кешбэк ${cat.recCB}%, Комиссия FP ${cat.recC}%`});
+        } else {
+          if(spreadLow)recs.push({type:"warning",text:`Комиссия на грани минимума (спред ${fp(spread)}). Рекомендуется поднять до ${cat.recC}%`});
+          if(commHigh)recs.push({type:"warning",text:`Комиссия ${com}% выше рыночного max ${maxComm.toFixed(1)}%${abcSeg?` (${abcSeg}-сегмент)`:``}. Риск отказа мерчанта.`});
+          if(light==="green"){
+            recs.push({type:"success",text:"Комиссия в норме. FP зарабатывает с каждой транзакции"});
+            if(cb>cat.mktCB)recs.push({type:"info",text:`Кешбэк ${cb}% выше среднего по рынку (${cat.mktCB}%) — сильный аргумент для мерчанта!`});
+          }
+        }
+        const tipParts=[];
+        if(light==="green"){
+          tipParts.push(`Кешбэк ${cb}% ${cb>=compMaxCb?`выше max конкурентов (${compMaxCb}%) — главный аргумент`:cb>=compMaxCb*0.8?`на уровне рынка — акцентируйте на аудитории FP`:`ниже конкурентов — компенсируйте экосистемой FP`}`);
+          tipParts.push(`Win rate ~${avgWr}%`);
+          if(trafficSeg==="high")tipParts.push("Высокий трафик — предложите featured-место в приложении");
+          if(abcSeg==="A")tipParts.push("A-сегмент: подчеркните имиджевую ценность и доступ к premium-аудитории FP");
+          if(abcSeg==="C")tipParts.push("C-сегмент: предложите стартовый пакет с ревизией через 3 мес.");
+        } else if(light==="yellow"){
+          tipParts.push(`Условия на грани. Зафиксируйте срок пересмотра через 1 мес. Диапазон рынка: ${cat.commFrom}–${cat.commTo}%. Win rate: ${avgWr}%`);
+        } else {
+          tipParts.push(`Не подписывать. Согласуйте новые условия с руководством. Win rate после пересмотра: ~${avgWr}%`);
+        }
+        return {spread,mdr,light,fpRevTx,mdrTx,revM,revY,fpIncome,cbCost,mdrTotal,recs,commViol,spreadLow,commHigh,comps,compMaxCb,fpPosBadge,wrs,avgWr,salesTip:tipParts.join(". ")+".",maxComm};
+      },[cat,cb,com,check,tx,turnover,abcSeg,trafficSeg,ready]);
+
+      const clearInputs=()=>{setCbStr("");setComStr("");setCheckStr("");setTxStr("");setTurnoverStr("");setAbcSeg(null);setTrafficSeg(null);};
+      const onCatChange=(id)=>{setCatId(id);clearInputs();};
+      const comWarn=comStr!==""&&com<cat.minC;
+
+      const s={
+        page:{fontFamily:"-apple-system,'Segoe UI',sans-serif",background:"#f1f5f9",minHeight:"100vh"},
+        header:{background:"linear-gradient(to right,#1e3a8a,#1d4ed8,#3730a3)",color:"white",padding:"16px 20px"},
+        headerInner:{maxWidth:960,margin:"0 auto",display:"flex",alignItems:"center",justifyContent:"space-between",flexWrap:"wrap",gap:12},
+        card:{background:"white",borderRadius:16,border:"1px solid #e2e8f0",padding:16,marginBottom:16,boxShadow:"0 1px 3px rgba(0,0,0,0.06)"},
+        label:{fontSize:11,fontWeight:700,letterSpacing:"0.08em",color:"#94a3b8",textTransform:"uppercase",marginBottom:8,display:"block"},
+        input:{width:"100%",borderRadius:12,padding:"10px 36px 10px 12px",fontSize:14,border:"1px solid #cbd5e1",outline:"none",fontFamily:"inherit",boxSizing:"border-box"},
+        inputErr:{width:"100%",borderRadius:12,padding:"10px 36px 10px 12px",fontSize:14,border:"1px solid #f87171",background:"#fef2f2",color:"#991b1b",outline:"none",fontFamily:"inherit",boxSizing:"border-box"},
+        select:{width:"100%",borderRadius:12,padding:"10px 12px",fontSize:14,border:"1px solid #cbd5e1",background:"white",fontFamily:"inherit",outline:"none"},
+        btn:{flex:1,padding:"8px 6px",borderRadius:12,border:"1px solid #cbd5e1",background:"white",fontSize:12,fontWeight:600,cursor:"pointer",textAlign:"center",transition:"all .15s",fontFamily:"inherit"},
+        tag:{display:"inline-block",fontSize:12,background:"rgba(255,255,255,0.7)",borderRadius:8,padding:"2px 8px",color:"#374151",fontWeight:600,marginRight:4,marginTop:4},
+        metricCard:{background:"#f8fafc",border:"1px solid #e2e8f0",borderRadius:12,padding:12},
+        metricLabel:{fontSize:11,color:"#94a3b8",marginBottom:4},
+        metricValue:{fontSize:22,fontWeight:700,color:"#1e293b"},
+        metricSub:{fontSize:11,color:"#94a3b8",marginTop:2},
+        gradCard:(g)=>({background:g,borderRadius:12,padding:12,textAlign:"center",color:"white"}),
+        divRow:{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"8px 0",borderBottom:"1px solid #f1f5f9"},
+      };
+
+      return (
+        <div style={s.page}>
+          <div style={s.header}>
+            <div style={s.headerInner}>
+              <div style={{display:"flex",alignItems:"center",gap:12}}>
+                <span style={{fontSize:32}}>🏦</span>
+                <div>
+                  <div style={{fontSize:18,fontWeight:800,lineHeight:1}}>Freedom Privilege</div>
+                  <div style={{fontSize:12,color:"#93c5fd",marginTop:3}}>Sales Calculator · Калькулятор торговых условий</div>
+                </div>
+              </div>
+              <button onClick={clearInputs} style={{background:"rgba(255,255,255,0.15)",border:"none",color:"white",borderRadius:12,padding:"8px 16px",cursor:"pointer",fontSize:12,fontWeight:600,fontFamily:"inherit"}}>
+                🔄 Сбросить
+              </button>
+            </div>
+          </div>
+
+          <div style={{maxWidth:960,margin:"0 auto",padding:"20px 16px"}}>
+            <div style={{display:"grid",gridTemplateColumns:"2fr 3fr",gap:16}}>
+
+              {/* LEFT */}
+              <div>
+                {/* Category */}
+                <div style={s.card}>
+                  <span style={s.label}>📋 Категория партнёра</span>
+                  <select value={catId} onChange={e=>onCatChange(e.target.value)} style={s.select}>
+                    {CATS.map(c=><option key={c.id} value={c.id}>{c.emoji} {c.name}</option>)}
+                  </select>
+                  <div style={{fontSize:12,color:"#94a3b8",marginTop:6}}>💼 {cat.ex}</div>
+                  <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:8,marginTop:12}}>
+                    {[
+                      {l:"Мин. комиссия",v:`${cat.minC}%`,bg:"#fef2f2",border:"#fca5a5",c:"#b91c1c"},
+                      {l:"Рек. комиссия", v:`${cat.recC}%`,bg:"#f0fdf4",border:"#86efac",c:"#15803d"},
+                      {l:"Рек. кешбэк",   v:`${cat.recCB}%`,bg:"#eff6ff",border:"#93c5fd",c:"#1d4ed8"},
+                    ].map(i=>(
+                      <div key={i.l} style={{background:i.bg,border:`1px solid ${i.border}`,borderRadius:12,padding:8,textAlign:"center"}}>
+                        <div style={{fontSize:10,color:i.c,opacity:.75}}>{i.l}</div>
+                        <div style={{fontSize:20,fontWeight:800,color:i.c}}>{i.v}</div>
+                      </div>
+                    ))}
+                  </div>
+                  <div style={{marginTop:8,background:"#eff6ff",border:"1px solid #bfdbfe",borderRadius:12,padding:"8px 12px",fontSize:12,color:"#1d4ed8"}}>
+                    💡 Кешбэк и комиссия — оба платежа от мерчанта. Кешбэк, как правило, выше комиссии.
+                  </div>
+                </div>
+
+                {/* ABC */}
+                <div style={s.card}>
+                  <span style={s.label}>🏆 ABC-сегмент мерчанта</span>
+                  <div style={{display:"flex",gap:8}}>
+                    {[
+                      {v:"A",lbl:"A — топ",    selBg:"#dcfce7",selBorder:"#4ade80",selC:"#166534"},
+                      {v:"B",lbl:"B — средний",selBg:"#dbeafe",selBorder:"#60a5fa",selC:"#1e40af"},
+                      {v:"C",lbl:"C — малый",  selBg:"#fef9c3",selBorder:"#facc15",selC:"#713f12"},
+                    ].map(seg=>(
+                      <button key={seg.v} onClick={()=>setAbcSeg(abcSeg===seg.v?null:seg.v)}
+                        style={{...s.btn,
+                          background:abcSeg===seg.v?seg.selBg:"white",
+                          borderColor:abcSeg===seg.v?seg.selBorder:"#cbd5e1",
+                          color:abcSeg===seg.v?seg.selC:"#64748b"}}>
+                        {seg.lbl}
+                      </button>
+                    ))}
+                  </div>
+                  {abcSeg
+                    ?<div style={{fontSize:12,color:"#475569",marginTop:8,background:"#f8fafc",borderRadius:12,padding:"8px 12px",border:"1px solid #e2e8f0"}}>{ABC_HINTS[abcSeg]}</div>
+                    :<div style={{fontSize:12,color:"#94a3b8",marginTop:6}}>Выберите сегмент для уточнения рыночного max комиссии</div>}
+                </div>
+
+                {/* Inputs */}
+                <div style={s.card}>
+                  <span style={s.label}>💼 Условия сделки</span>
+                  <div style={{marginBottom:12}}>
+                    <label style={{fontSize:12,fontWeight:600,color:"#475569",display:"block",marginBottom:4}}>
+                      Кешбэк для пользователя <span style={{fontWeight:400,color:"#60a5fa"}}>(обычно выше комиссии)</span>
+                    </label>
+                    <div style={{position:"relative"}}>
+                      <input type="number" step="0.5" min="0" value={cbStr} onChange={e=>setCbStr(e.target.value)}
+                        placeholder={`напр. ${cat.recCB}%`} style={s.input} />
+                      <span style={{position:"absolute",right:12,top:10,fontSize:13,color:"#94a3b8",fontWeight:700}}>%</span>
+                    </div>
+                  </div>
+                  <div style={{marginBottom:12}}>
+                    <label style={{fontSize:12,fontWeight:600,color:"#475569",display:"block",marginBottom:4}}>
+                      Комиссия для Freedom Privilege <span style={{fontWeight:400,color:"#f87171"}}>(мин. {cat.minC}%)</span>
+                    </label>
+                    <div style={{position:"relative"}}>
+                      <input type="number" step="0.5" min="0" value={comStr} onChange={e=>setComStr(e.target.value)}
+                        placeholder={`Мин. ${cat.minC}%`} style={comWarn?s.inputErr:s.input} />
+                      <span style={{position:"absolute",right:12,top:10,fontSize:13,color:"#94a3b8",fontWeight:700}}>%</span>
+                    </div>
+                    {comWarn&&<div style={{fontSize:11,color:"#ef4444",marginTop:3}}>⚠️ Ниже минимального порога ({cat.minC}%)</div>}
+                  </div>
+                  <div style={{marginBottom:12}}>
+                    <label style={{fontSize:12,fontWeight:600,color:"#475569",display:"block",marginBottom:4}}>Средний чек партнёра</label>
+                    <div style={{position:"relative"}}>
+                      <input type="number" value={checkStr} onChange={e=>setCheckStr(e.target.value)}
+                        placeholder={`${fn(cat.avgCheck)} ₸ (по умолч.)`} style={s.input} />
+                      <span style={{position:"absolute",right:12,top:10,fontSize:11,color:"#94a3b8",fontWeight:700}}>₸</span>
+                    </div>
+                  </div>
+                  <div style={{marginBottom:12}}>
+                    <label style={{fontSize:12,fontWeight:600,color:"#475569",display:"block",marginBottom:4}}>Ежемесячный оборот <span style={{fontWeight:400,color:"#94a3b8"}}>(опц.)</span></label>
+                    <div style={{position:"relative"}}>
+                      <input type="number" step="100000" value={turnoverStr} onChange={e=>setTurnoverStr(e.target.value)}
+                        placeholder="напр. 5 000 000" style={s.input} />
+                      <span style={{position:"absolute",right:12,top:10,fontSize:11,color:"#94a3b8",fontWeight:700}}>₸</span>
+                    </div>
+                  </div>
+                  <div>
+                    <label style={{fontSize:12,fontWeight:600,color:"#475569",display:"block",marginBottom:4}}>Транзакций в месяц <span style={{fontWeight:400,color:"#94a3b8"}}>(опц.)</span></label>
+                    <input type="number" value={txStr} onChange={e=>setTxStr(e.target.value)}
+                      placeholder="Для прогноза выручки FP" style={s.input} />
+                  </div>
+                </div>
+
+                {/* Traffic */}
+                <div style={s.card}>
+                  <span style={s.label}>🚦 Трафик клиентов</span>
+                  <div style={{display:"flex",gap:8}}>
+                    {[
+                      {v:"low", lbl:"Низкий", selBg:"#fee2e2",selBorder:"#f87171",selC:"#991b1b"},
+                      {v:"mid", lbl:"Средний",selBg:"#fef9c3",selBorder:"#facc15",selC:"#713f12"},
+                      {v:"high",lbl:"Высокий",selBg:"#dcfce7",selBorder:"#4ade80",selC:"#166534"},
+                    ].map(t=>(
+                      <button key={t.v} onClick={()=>setTrafficSeg(trafficSeg===t.v?null:t.v)}
+                        style={{...s.btn,background:trafficSeg===t.v?t.selBg:"white",borderColor:trafficSeg===t.v?t.selBorder:"#cbd5e1",color:trafficSeg===t.v?t.selC:"#64748b"}}>
+                        {t.lbl}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {/* RIGHT */}
+              <div>
+                {r?(()=>{
+                  const lc=LIGHT[r.light];
+                  const cbRatio=Math.min(100,cb>0?(cb/Math.max(1,cat.mktCB*1.5))*100:0);
+                  const cbColor=cb<=cat.mktCB?"#22c55e":cb<=cat.mktCB*1.5?"#f59e0b":"#ef4444";
+                  const commRange=cat.commTo-cat.commFrom;
+                  const commPos=commRange>0?Math.max(0,((com-cat.commFrom)/commRange)*100):50;
+                  const commColor=commPos<80?"#22c55e":commPos<100?"#f59e0b":"#ef4444";
+
+                  return (<>
+                    {/* Traffic Light */}
+                    <div style={{...s.card,marginBottom:16,...Object.fromEntries(lc.panel.split(";").map(p=>p.trim().split(":")))}} >
+                      <div style={{display:"flex",alignItems:"center",gap:16}}>
+                        <div style={{background:"#111827",borderRadius:16,padding:10,display:"flex",flexDirection:"column",alignItems:"center",gap:8,flexShrink:0}}>
+                          {["red","yellow","green"].map(col=>{
+                            const on=r.light===col;
+                            const bg=col==="red"?"#ef4444":col==="yellow"?"#f59e0b":"#22c55e";
+                            return <div key={col} style={{width:36,height:36,borderRadius:"50%",background:on?bg:"#374151",boxShadow:on?`0 0 12px ${bg}`:""}} />;
+                          })}
+                        </div>
+                        <div>
+                          <div style={{fontSize:11,fontWeight:700,color:"#64748b",textTransform:"uppercase",letterSpacing:".08em"}}>Статус сделки</div>
+                          <div style={{fontSize:18,fontWeight:800,marginTop:2,...Object.fromEntries(lc.txt.split(";").map(p=>p.trim().split(":")))}}>{lc.lbl}</div>
+                          <div style={{marginTop:6}}>
+                            {[`💰 Кешбэк: ${cb}%`,`🏦 Комиссия FP: ${com}%`,`📊 MDR: ${r.mdr.toFixed(1)}%`,...(abcSeg?[`🏆 ${abcSeg}-сегмент`]:[]),...(trafficSeg?[`🚦 ${trafficSeg==="low"?"Низкий":trafficSeg==="mid"?"Средний":"Высокий"} трафик`]:[])].map(t=>(
+                              <span key={t} style={s.tag}>{t}</span>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Model */}
+                    <div style={s.card}>
+                      <span style={s.label}>💸 Модель распределения выплат</span>
+                      <div style={{display:"flex",alignItems:"center",gap:12}}>
+                        <div style={{flex:1,background:"#eef2ff",border:"1px solid #a5b4fc",borderRadius:12,padding:12,textAlign:"center"}}>
+                          <div style={{fontSize:11,color:"#6366f1"}}>Мерчант платит</div>
+                          <div style={{fontSize:24,fontWeight:800,color:"#4338ca"}}>{r.mdr.toFixed(1)}%</div>
+                          <div style={{fontSize:11,color:"#6366f1"}}>MDR итого</div>
+                        </div>
+                        <div style={{color:"#cbd5e1",fontSize:20,fontWeight:700}}>→</div>
+                        <div style={{flex:1,display:"flex",flexDirection:"column",gap:8}}>
+                          <div style={{background:"#eff6ff",border:"1px solid #93c5fd",borderRadius:12,padding:10,textAlign:"center"}}>
+                            <div style={{fontSize:11,color:"#3b82f6"}}>Пользователь</div>
+                            <div style={{fontSize:20,fontWeight:800,color:"#1d4ed8"}}>{cb}%</div>
+                            <div style={{fontSize:11,color:"#3b82f6"}}>кешбэк</div>
+                          </div>
+                          <div style={{background:r.light==="red"?"#fef2f2":"#f0fdf4",border:`1px solid ${r.light==="red"?"#fca5a5":"#86efac"}`,borderRadius:12,padding:10,textAlign:"center"}}>
+                            <div style={{fontSize:11,color:r.light==="red"?"#ef4444":"#22c55e"}}>FP зарабатывает</div>
+                            <div style={{fontSize:20,fontWeight:800,color:r.light==="red"?"#b91c1c":"#15803d"}}>{com}%</div>
+                            <div style={{fontSize:11,color:r.light==="red"?"#ef4444":"#22c55e"}}>NTR</div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Metrics */}
+                    <div style={s.card}>
+                      <span style={s.label}>📊 Финансовые показатели</span>
+                      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,marginBottom:10}}>
+                        <div style={{...s.metricCard,background:r.spread>=0?"#f0fdf4":"#fef2f2",border:`1px solid ${r.spread>=0?"#86efac":"#fca5a5"}`}}>
+                          <div style={s.metricLabel}>Спред vs минимум</div>
+                          <div style={{...s.metricValue,color:r.spread>=0?"#15803d":"#b91c1c"}}>{fp(r.spread)}</div>
+                          <div style={s.metricSub}>Мин: {cat.minC}% | Факт: {com}%</div>
+                        </div>
+                        <div style={{...s.metricCard,background:"#eff6ff",border:"1px solid #93c5fd"}}>
+                          <div style={s.metricLabel}>NTR (доход FP)</div>
+                          <div style={{...s.metricValue,color:"#1d4ed8"}}>{com.toFixed(1)}%</div>
+                          <div style={s.metricSub}>{fn(r.fpRevTx)} ₸ с транзакции</div>
+                        </div>
+                        <div style={s.metricCard}>
+                          <div style={s.metricLabel}>MDR (нагрузка мерчанта)</div>
+                          <div style={s.metricValue}>{r.mdr.toFixed(1)}%</div>
+                          <div style={s.metricSub}>{fn(r.mdrTx)} ₸ с транзакции</div>
+                        </div>
+                        <div style={s.metricCard}>
+                          <div style={s.metricLabel}>Срок окупаемости</div>
+                          <div style={{...s.metricValue,fontSize:16}}>{cat.payback}</div>
+                          <div style={s.metricSub}>Целевой по категории</div>
+                        </div>
+                      </div>
+
+                      {turnover>0&&(
+                        <div style={{borderTop:"1px solid #f1f5f9",paddingTop:12}}>
+                          <div style={{fontSize:11,fontWeight:700,color:"#94a3b8",textTransform:"uppercase",marginBottom:8}}>Расчёт по обороту {fn(turnover)} ₸/мес</div>
+                          <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:8}}>
+                            {[
+                              {l:"Доход FP / мес",v:r.fpIncome,g:"linear-gradient(135deg,#3b82f6,#2563eb)"},
+                              {l:"Кешбэк мерч./мес",v:r.cbCost,g:"linear-gradient(135deg,#818cf8,#6366f1)"},
+                              {l:"MDR итого / мес",v:r.mdrTotal,g:"linear-gradient(135deg,#64748b,#475569)"},
+                            ].map(i=>(
+                              <div key={i.l} style={{...s.gradCard(i.g)}}>
+                                <div style={{fontSize:10,color:"rgba(255,255,255,.75)"}}>{i.l}</div>
+                                <div style={{fontSize:13,fontWeight:700,marginTop:3}}>{fn(i.v)} ₸</div>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {tx>0&&(
+                        <div style={{borderTop:"1px solid #f1f5f9",paddingTop:12,marginTop:12}}>
+                          <div style={{fontSize:11,fontWeight:700,color:"#94a3b8",textTransform:"uppercase",marginBottom:8}}>Прогноз выручки FP ({tx.toLocaleString()} тр/мес)</div>
+                          <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:8}}>
+                            {[
+                              {l:"За транзакцию",v:r.fpRevTx,g:"linear-gradient(135deg,#3b82f6,#2563eb)"},
+                              {l:"В месяц",v:r.revM,g:"linear-gradient(135deg,#2563eb,#1d4ed8)"},
+                              {l:"В год",v:r.revY,g:"linear-gradient(135deg,#1d4ed8,#4338ca)"},
+                            ].map(i=>(
+                              <div key={i.l} style={{...s.gradCard(i.g)}}>
+                                <div style={{fontSize:10,color:"rgba(255,255,255,.75)"}}>{i.l}</div>
+                                <div style={{fontSize:13,fontWeight:700,marginTop:3}}>{fn(i.v)} ₸</div>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Market */}
+                    <div style={s.card}>
+                      <span style={s.label}>📈 Рыночное позиционирование</span>
+                      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,marginBottom:12}}>
+                        {[
+                          {label:"Кешбэк vs рынок",val:cb>0?`${cb}%`:"—",hint:`рынок: ${cat.mktCB}%`,ratio:cbRatio,color:cbColor,sub:cb>0?(cb>=cat.mktCB?`+${(cb-cat.mktCB).toFixed(1)}% выше 🔥`:`${(cb-cat.mktCB).toFixed(1)}% ниже рынка`):""},
+                          {label:"Комиссия FP в диапазоне",val:com>0?`${com}%`:"—",hint:`${cat.commFrom}–${cat.commTo}%`,ratio:Math.min(100,commPos),color:commColor,sub:commPos<80?"В рамках рынка":commPos<100?"Близко к верхней границе":"Выше рыночного max"},
+                        ].map(b=>(
+                          <div key={b.label} style={{background:"#f8fafc",border:"1px solid #f1f5f9",borderRadius:12,padding:12}}>
+                            <div style={{fontSize:11,color:"#94a3b8",marginBottom:4}}>{b.label}</div>
+                            <div style={{fontSize:14,fontWeight:700}}>{b.val} <span style={{fontSize:11,fontWeight:400,color:"#94a3b8"}}>{b.hint}</span></div>
+                            <div style={{height:6,background:"#e2e8f0",borderRadius:4,marginTop:8,overflow:"hidden"}}>
+                              <div style={{height:"100%",background:b.color,width:`${b.ratio}%`,borderRadius:4,transition:"width .4s"}} />
+                            </div>
+                            <div style={{fontSize:11,marginTop:4,color:b.color,fontWeight:500}}>{b.sub}</div>
+                          </div>
+                        ))}
+                      </div>
+                      {[
+                        {l:"Средний кешбэк по рынку",v:`${cat.mktCB}%`},
+                        {l:"Диапазон комиссии FP",v:`${cat.commFrom}%–${cat.commTo}%`},
+                        {l:"Средний чек по категории",v:`${fn(cat.avgCheck)} ₸`},
+                        {l:"Типичный оборот",v:`${fn(cat.tFrom/1000000)}–${fn(cat.tTo/1000000)} М₸`},
+                      ].map((row,i)=>(
+                        <div key={i} style={s.divRow}>
+                          <span style={{fontSize:13,color:"#64748b"}}>{row.l}</span>
+                          <span style={{fontSize:13,fontWeight:600}}>{row.v}</span>
+                        </div>
+                      ))}
+                    </div>
+
+                    {/* Competitors */}
+                    <div style={s.card}>
+                      <span style={s.label}>🥊 Кешбэк конкурентов</span>
+                      <table style={{width:"100%",borderCollapse:"collapse",fontSize:13}}>
+                        <thead>
+                          <tr style={{background:"#f8fafc",borderBottom:"1px solid #e2e8f0"}}>
+                            {["Программа","Кешбэк","Условие","Позиция"].map(h=>(
+                              <th key={h} style={{textAlign:"left",padding:"8px 10px",fontSize:11,color:"#94a3b8",fontWeight:600}}>{h}</th>
+                            ))}
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {r.comps.map((c,i)=>(
+                            <tr key={i} style={{borderBottom:"1px solid #f1f5f9"}}>
+                              <td style={{padding:"8px 10px",color:"#374151"}}>{c.name}</td>
+                              <td style={{padding:"8px 10px",fontWeight:600}}>{c.cb}</td>
+                              <td style={{padding:"8px 10px",fontSize:11,color:"#94a3b8"}}>{c.cond}</td>
+                              <td style={{padding:"8px 10px"}}>—</td>
+                            </tr>
+                          ))}
+                          <tr style={{background:"#eff6ff"}}>
+                            <td style={{padding:"8px 10px",fontWeight:700,color:"#1d4ed8"}}>Freedom Privilege</td>
+                            <td style={{padding:"8px 10px",fontWeight:700,color:"#1d4ed8"}}>{cb>0?`${cb}%`:"— введите"}</td>
+                            <td style={{padding:"8px 10px",fontSize:11,color:"#93c5fd"}}>Ваше предложение</td>
+                            <td style={{padding:"8px 10px"}}>
+                              {r.fpPosBadge&&<span style={{fontSize:11,fontWeight:700,padding:"2px 8px",borderRadius:20,...Object.fromEntries(r.fpPosBadge.cls.split(";").map(p=>p.trim().split(":")))}}>{r.fpPosBadge.txt}</span>}
+                            </td>
+                          </tr>
+                        </tbody>
+                      </table>
+                      <div style={{fontSize:11,color:"#94a3b8",marginTop:8}}>* Рыночные ориентиры. Уточняйте актуальность перед переговорами.</div>
+                    </div>
+
+                    {/* Win Rate */}
+                    <div style={s.card}>
+                      <span style={s.label}>🎯 Win Rate по подкатегориям</span>
+                      {r.wrs.map((w,i)=>{
+                        const col=w.wr>=60?"#22c55e":w.wr>=45?"#f59e0b":"#ef4444";
+                        return (
+                          <div key={i} style={{display:"flex",alignItems:"center",gap:12,padding:"8px 0",borderBottom:"1px solid #f8fafc"}}>
+                            <div style={{flex:1}}>
+                              <div style={{fontSize:13,fontWeight:500}}>{w.cat}</div>
+                              <div style={{fontSize:11,color:"#94a3b8"}}>{w.note}</div>
+                            </div>
+                            <div style={{width:80,height:6,background:"#e2e8f0",borderRadius:4,overflow:"hidden",flexShrink:0}}>
+                              <div style={{height:"100%",background:col,width:`${w.wr}%`,borderRadius:4}} />
+                            </div>
+                            <div style={{fontSize:14,fontWeight:800,color:col,minWidth:36,textAlign:"right"}}>{w.wr}%</div>
+                          </div>
+                        );
+                      })}
+                      <div style={{fontSize:11,color:"#94a3b8",marginTop:8}}>Средний win rate: <strong style={{color:"#475569"}}>~{r.avgWr}%</strong></div>
+                    </div>
+
+                    {/* Sales Tip */}
+                    <div style={{...s.card,background:r.light==="green"?"#f0fdf4":r.light==="yellow"?"#fffbeb":"#fef2f2",border:`1px solid ${r.light==="green"?"#86efac":r.light==="yellow"?"#fcd34d":"#fca5a5"}`}}>
+                      <div style={{fontSize:11,fontWeight:700,textTransform:"uppercase",letterSpacing:".08em",color:r.light==="green"?"#15803d":r.light==="yellow"?"#92400e":"#b91c1c",marginBottom:8}}>
+                        {r.light==="green"?"💬 Аргументы для переговоров":r.light==="yellow"?"⚡ Тактика при сложных переговорах":"🚫 Действия"}
+                      </div>
+                      <div style={{fontSize:13,lineHeight:1.65,color:r.light==="green"?"#14532d":r.light==="yellow"?"#78350f":"#7f1d1d"}}>{r.salesTip}</div>
+                    </div>
+
+                    {/* Recs */}
+                    <div style={s.card}>
+                      <span style={s.label}>💡 Рекомендации системы</span>
+                      <div style={{display:"flex",flexDirection:"column",gap:8}}>
+                        {r.recs.map((rec,i)=>{
+                          const st=REC_STYLE[rec.type];
+                          return (
+                            <div key={i} style={{...Object.fromEntries(st.bg.split(";").map(p=>p.trim().split(":"))),borderRadius:12,padding:"10px 14px",fontSize:13,display:"flex",gap:8,alignItems:"flex-start"}}>
+                              <span style={{flexShrink:0}}>{st.ic}</span>
+                              <span>{rec.text}</span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </>);
+                })():(
+                  <div style={{...s.card,minHeight:400,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",textAlign:"center"}}>
+                    <div style={{fontSize:60,marginBottom:16}}>🧮</div>
+                    <div style={{fontSize:18,fontWeight:700,marginBottom:6}}>Введите условия сделки</div>
+                    <div style={{fontSize:13,color:"#94a3b8",maxWidth:280,marginBottom:20}}>Заполните поля «Кешбэк» и «Комиссия FP» слева для получения результата</div>
+                    <div style={{background:"#eff6ff",border:"1px solid #bfdbfe",borderRadius:16,padding:16,width:"100%",maxWidth:280,textAlign:"left"}}>
+                      <div style={{fontSize:12,fontWeight:700,color:"#1d4ed8",marginBottom:8}}>ℹ️ Модель выплат</div>
+                      <div style={{fontSize:12,color:"#3b82f6",lineHeight:1.6}}>Мерчант платит <strong>кешбэк пользователям</strong> и <strong>комиссию FP</strong> — оба платежа отдельно. Кешбэк, как правило, выше комиссии.</div>
+                      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12,marginTop:12,paddingTop:12,borderTop:"1px solid #bfdbfe",textAlign:"center"}}>
+                        <div><div style={{fontSize:11,color:"#93c5fd"}}>Мин. комиссия FP</div><div style={{fontSize:24,fontWeight:800,color:"#1d4ed8"}}>{cat.minC}%</div></div>
+                        <div><div style={{fontSize:11,color:"#93c5fd"}}>Рек. кешбэк</div><div style={{fontSize:24,fontWeight:800,color:"#1d4ed8"}}>{cat.recCB}%</div></div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<FPCalculator />);
+  </script>
+</body>
+</html>
